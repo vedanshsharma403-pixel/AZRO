@@ -1,0 +1,296 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8"><meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>AZRO — Advanced Zone Rendering Operations</title>
+<meta name="theme-color" content="#080b10">
+<style>
+@import url('https://fonts.googleapis.com/css2?family=Barlow+Condensed:wght@500;600;700;800;900&family=DM+Mono:wght@400;500&family=Inter:wght@400;500;600;700&display=swap');
+:root{--bg:#080b10;--panel:#0e141d;--panel2:#121b27;--line:#243242;--line2:#1a2735;--txt:#eaf1f8;--muted:#8191a3;--cyan:#54e6f2;--lime:#b6ff68;--purple:#9d8bff}
+*{box-sizing:border-box}body{margin:0;background:var(--bg);color:var(--txt);font-family:Inter,Arial,sans-serif;font-size:13px;overflow-x:hidden}
+body:before{content:"";position:fixed;inset:0;pointer-events:none;opacity:.14;background-image:linear-gradient(rgba(110,160,190,.08) 1px,transparent 1px),linear-gradient(90deg,rgba(110,160,190,.08) 1px,transparent 1px);background-size:44px 44px;mask-image:linear-gradient(to bottom,black,transparent 80%);z-index:-1}
+button,input,select{font:inherit}button{cursor:pointer;color:var(--txt);background:#141f2c;border:1px solid #2b3c4f;border-radius:5px;padding:9px 12px;font-size:11px;transition:.18s}button:hover{border-color:var(--cyan);color:var(--cyan)}button:disabled{opacity:.45;cursor:not-allowed}.primary{background:var(--cyan);color:#071116;border-color:var(--cyan);font-weight:800}.primary:hover{background:#a0f7ff;color:#071116}.ghost{background:transparent}.tiny{padding:6px 8px;font-size:10px}
+header{height:66px;display:flex;align-items:center;justify-content:space-between;padding:0 24px;border-bottom:1px solid var(--line);background:#090e15ed;position:sticky;top:0;z-index:10;backdrop-filter:blur(16px)}
+.brand{display:flex;align-items:center;gap:12px}.brandmark{width:30px;height:30px;border:1px solid var(--cyan);display:grid;place-items:center;clip-path:polygon(18% 0,82% 0,100% 18%,100% 82%,82% 100%,18% 100%,0 82%,0 18%);color:var(--cyan);font:800 17px 'Barlow Condensed';transform:skew(-8deg)}.brandname{font:900 25px 'Barlow Condensed';letter-spacing:3px}.brandname span{color:var(--cyan)}.subbrand{font:9px 'DM Mono';color:#718295;letter-spacing:1.5px;margin-top:-2px}
+.header-right{display:flex;align-items:center;gap:15px}.live{font:10px 'DM Mono';color:var(--lime);letter-spacing:1px}.live:before{content:"";display:inline-block;width:6px;height:6px;border-radius:50%;background:var(--lime);margin:0 7px 1px 0;box-shadow:0 0 9px var(--lime)}
+.layout{max-width:1680px;margin:auto;padding:17px 18px 22px;display:grid;grid-template-columns:218px minmax(450px,1fr) 275px;gap:13px;min-height:calc(100vh - 105px)}
+.panel{background:linear-gradient(155deg,#101923,#0c121a);border:1px solid var(--line);border-radius:7px;min-width:0}.side-title{font:600 10px 'DM Mono';letter-spacing:1.5px;color:#7f92a7;margin-bottom:13px}.left{display:flex;flex-direction:column;gap:0}.side-section{padding:16px 13px;border-bottom:1px solid var(--line2)}.side-section:last-child{border:0}
+.navitem{display:flex;align-items:center;gap:11px;padding:10px 9px;color:#a6b5c5;border-radius:4px;font-size:12px;cursor:pointer;border:1px solid transparent;margin:2px 0}.navitem .ico{width:17px;text-align:center;color:#8297aa;font-size:15px}.navitem.active,.navitem:hover{background:#142430;border-color:#244657;color:var(--cyan)}.navitem.active .ico{color:var(--cyan)}
+.asset{display:flex;align-items:center;gap:9px;padding:8px 7px;color:#aab9c8;font-size:11px}.asset .dot{width:7px;height:7px;border-radius:2px;background:var(--cyan)}.asset:nth-child(3) .dot{background:var(--purple)}.asset:nth-child(4) .dot{background:var(--lime)}.asset span:last-child{margin-left:auto;color:#63758a;font:9px 'DM Mono'}
+.center{display:flex;flex-direction:column;gap:12px;min-width:0}.projectbar{display:flex;justify-content:space-between;align-items:center;padding:2px 2px 3px}.project-title{font:700 21px 'Barlow Condensed';letter-spacing:1.3px}.project-meta{font:9px 'DM Mono';color:#77889b;letter-spacing:1px;margin-top:3px}.actions{display:flex;gap:7px}
+.viewport{height:clamp(350px,48vh,570px);position:relative;overflow:hidden;background:radial-gradient(ellipse at 50% 48%,#152b39 0%,#0b141e 43%,#080d14 78%);border:1px solid #26394b;border-radius:6px}
+.viewport:after{content:"";position:absolute;inset:0;pointer-events:none;background:linear-gradient(90deg,transparent 49.9%,#6be8f215 50%,transparent 50.1%),linear-gradient(transparent 49.9%,#6be8f20c 50%,transparent 50.1%)}
+#view{width:100%;height:100%;display:block;touch-action:none}.view-label{position:absolute;top:13px;left:14px;font:9px 'DM Mono';letter-spacing:1.2px;color:#b8c9d8;background:#0a111bd9;border:1px solid #314456;padding:7px 9px;border-radius:3px}.view-label b{color:var(--lime);font-weight:500}.view-controls{position:absolute;top:12px;right:12px;display:flex;gap:5px}.view-controls button{background:#0a111bd9;padding:7px 9px}.view-foot{position:absolute;bottom:12px;left:14px;right:14px;display:flex;justify-content:space-between;color:#708499;font:9px 'DM Mono';pointer-events:none}.crosshair{position:absolute;width:26px;height:26px;left:50%;top:50%;transform:translate(-50%,-50%);opacity:.25;pointer-events:none}.crosshair:before,.crosshair:after{content:"";position:absolute;background:var(--cyan)}.crosshair:before{height:1px;width:26px;top:13px}.crosshair:after{width:1px;height:26px;left:13px}
+.transport{display:flex;align-items:center;gap:7px;padding:10px 12px;border:1px solid var(--line);background:#0d141d;border-radius:5px}.transport .time{font:11px 'DM Mono';color:var(--cyan);margin-left:8px}.transport .spacer{flex:1}.transport small{font:9px 'DM Mono';color:#74879b}
+.timeline{overflow:hidden}.timeline-head{display:flex;justify-content:space-between;padding:12px 13px;border-bottom:1px solid var(--line);font:10px 'DM Mono';color:#9aabbb}.timeline-row{display:grid;grid-template-columns:100px 1fr;min-height:42px;border-bottom:1px solid var(--line2)}.trackname{padding:14px 12px;color:#9aabba;font-size:10px;border-right:1px solid var(--line)}.trackarea{position:relative;background:repeating-linear-gradient(90deg,transparent 0,transparent calc(10% - 1px),#233141 calc(10% - 1px),#233141 10%)}.keyclip{position:absolute;top:7px;left:3%;height:27px;width:51%;border-radius:3px;background:linear-gradient(90deg,#17647a,#365b88);border:1px solid #43859a;padding:7px 9px;font:9px 'DM Mono';color:#e3faff}.keyclip.purple{left:14%;width:35%;background:linear-gradient(90deg,#55488e,#423d70);border-color:#7465b7}
+.right{display:flex;flex-direction:column}.inspector{padding:15px 13px;border-bottom:1px solid var(--line2)}.inspector:last-child{border:0}.field{margin:12px 0}.field label{display:flex;justify-content:space-between;color:#9babbc;font-size:10px;margin-bottom:7px}.field label output{color:var(--cyan);font:10px 'DM Mono'}select,input[type=number]{width:100%;background:#0a1119;border:1px solid #2a3a4b;color:#dce8f3;border-radius:4px;padding:9px;font-size:10px;outline:none}select:focus,input:focus{border-color:var(--cyan)}input[type=range]{width:100%;accent-color:var(--cyan)}.checkrow{display:flex;align-items:center;gap:8px;color:#9aabba;font-size:10px;margin:10px 0}.checkrow input{accent-color:var(--cyan)}
+.info-grid{display:grid;grid-template-columns:1fr 1fr;gap:6px}.info{background:#0a1119;border:1px solid #202f3e;padding:9px;border-radius:4px}.info strong{display:block;font:700 16px 'Barlow Condensed';color:var(--cyan);letter-spacing:.5px}.info span{font-size:9px;color:#7f91a4}
+.render-card{background:linear-gradient(135deg,#142735,#151b2a);border:1px solid #315064;padding:12px;border-radius:5px;margin-top:10px}.render-card .side-title{color:var(--cyan);margin-bottom:8px}.metric{display:flex;justify-content:space-between;padding:5px 0;color:#8293a5;font-size:10px}.metric b{color:#dce8f3;font:10px 'DM Mono'}.render-card button{width:100%;margin-top:8px}
+.notice{font-size:9px;color:#728498;line-height:1.55;margin-top:9px}
+.requirements{display:flex;flex-direction:column;gap:8px}
+.req{padding:10px 11px;background:#25282d;border:1px solid #454b53;border-left:3px solid #8d969f;border-radius:3px}
+.req.recommended{border-left-color:#c98a49;background:#2b2926}
+.req.highend{border-left-color:#8e9d83}
+.req h4{font:600 10px 'DM Mono';margin:0 0 7px;color:#e0e3e7;display:flex;justify-content:space-between;gap:6px}
+.req h4 span{font:9px Inter,sans-serif;color:#aeb5bd;letter-spacing:0}
+.req p{font-size:9px;line-height:1.65;color:#c0c5cb;margin:0}
+.req p b{color:#f0f1f2;font-weight:600}
+.req-note{font-size:9px;line-height:1.6;color:#a5adb6;margin:9px 0 0}
+.req-kicker{font:9px 'DM Mono';letter-spacing:1px;color:#c58a4d;margin:0 0 8px}
+.req-separator{height:1px;background:#3b4148;margin:12px 0}
+.req-tag{display:inline-block;padding:3px 5px;border:1px solid #515860;border-radius:2px;font:8px 'DM Mono';color:#c3c9d0;margin-bottom:7px}
+.upload{display:block;text-align:center;border:1px dashed #36536a;padding:13px 8px;border-radius:4px;color:#9aabba;font-size:10px;cursor:pointer}.upload:hover{border-color:var(--cyan);color:var(--cyan)}.upload input{display:none}
+footer{max-width:1680px;margin:auto;padding:0 19px 17px;display:flex;justify-content:space-between;color:#586b80;font:9px 'DM Mono';letter-spacing:.4px}
+#toast{position:fixed;bottom:22px;left:50%;transform:translate(-50%,20px);opacity:0;transition:.25s;background:#132633;border:1px solid #3b7584;color:#d9fbff;padding:11px 16px;border-radius:4px;font-size:11px;z-index:30;pointer-events:none}#toast.show{opacity:1;transform:translate(-50%,0)}
+@media(max-width:1120px){.layout{grid-template-columns:185px minmax(350px,1fr)}.right{grid-column:1/-1;display:grid;grid-template-columns:repeat(2,1fr)}.right .inspector{border-right:1px solid var(--line2)}}
+@media(max-width:720px){header{padding:0 13px}.header-right .live{display:none}.layout{display:flex;flex-direction:column;padding:11px}.left{order:2}.center{order:1}.right{order:3;display:flex}.right .inspector{border-right:0}.viewport{height:340px}.project-title{font-size:17px}.actions button{padding:8px;font-size:9px}.timeline-row{grid-template-columns:78px 1fr}footer{padding:0 13px 15px;gap:8px;flex-direction:column}}
+
+/* AZRO Studio — graphite DCC workspace redesign */
+:root{--bg:#202226;--panel:#292c31;--panel2:#32363c;--line:#41464e;--line2:#373c43;--txt:#e2e5e9;--muted:#a0a6ae;--cyan:#e59a45;--lime:#8ebc78;--purple:#9a8ac7}
+*{box-sizing:border-box}
+body{background:#202226;color:#d9dde2;font-family:Inter,Arial,sans-serif;font-size:12px;overflow-x:hidden}
+body:before{display:none}
+button{background:#363a40;border:1px solid #4a5058;border-radius:3px;color:#d9dde2;padding:7px 10px;font-size:11px;box-shadow:inset 0 1px rgba(255,255,255,.025)}
+button:hover{border-color:#d58b3e;color:#fff;background:#41464d}
+.primary{background:#b87835;border-color:#c78a48;color:#fff;font-weight:700}
+.primary:hover{background:#ce914e;color:#fff}
+.ghost{background:#30343a}
+.app-header{height:48px;display:flex;align-items:center;justify-content:space-between;padding:0 14px;background:#292c31;border-bottom:1px solid #17191c;position:sticky;top:0;z-index:20;backdrop-filter:none}
+.brand{gap:8px;min-width:150px}
+.brandmark{width:25px;height:25px;clip-path:none;border:1px solid #b87835;border-radius:3px;color:#e5a45e;font:700 14px 'DM Mono';transform:none}
+.brandname{font:700 17px Inter,sans-serif;letter-spacing:1.8px;color:#f0f1f2}
+.brandname span{color:#e3a05a}
+.subbrand{font:8px 'DM Mono';color:#9299a2;letter-spacing:1.2px;margin-top:1px}
+.main-menu{display:flex;align-items:center;gap:2px;margin-right:auto;margin-left:24px}
+.main-menu button{background:transparent;border:0;padding:7px 10px;color:#b7bdc5;box-shadow:none}
+.main-menu button:hover{background:#3b4047;color:#fff}
+.header-right{gap:6px}
+.live{font:9px 'DM Mono';color:#a9c68f;letter-spacing:.5px;margin-right:8px}
+.live:before{display:none}
+.workspace-tabs{height:32px;background:#30343a;border-bottom:1px solid #191b1e;display:flex;align-items:stretch;padding:0 12px;gap:2px}
+.workspace-tab{font-size:10px;color:#aeb4bc;padding:9px 13px;border-right:1px solid #3b4047}
+.workspace-tab.active{background:#202226;color:#f0f1f2;border-top:2px solid #c98743;padding-top:7px}
+.workspace-status{margin-left:auto;align-self:center;color:#818992;font:9px 'DM Mono';letter-spacing:.4px}
+.layout{max-width:none;margin:0;padding:9px 9px 12px;display:grid;grid-template-columns:205px minmax(400px,1fr) 250px;gap:7px;min-height:calc(100vh - 104px)}
+.panel{background:#2a2d32;border:1px solid #17191c;border-radius:3px;box-shadow:0 1px 1px rgba(0,0,0,.2)}
+.left,.right{background:#2b2e33}
+.side-section,.inspector{padding:12px 10px;border-color:#1c1f23}
+.side-title{font:600 9px 'DM Mono';letter-spacing:1px;color:#a3aab2;margin-bottom:10px}
+.navitem{border-radius:2px;color:#c0c5cb;padding:8px 8px;font-size:11px}
+.navitem.active,.navitem:hover{background:#41464d;border-color:#555d66;color:#f0f1f2}
+.navitem.active .ico{color:#e5a15b}
+.asset{color:#c2c7ce;padding:7px 6px;font-size:10px}
+.asset .dot{width:6px;height:6px;border-radius:1px;background:#c58b4d}
+.asset:nth-child(3) .dot{background:#9b8bc8}.asset:nth-child(4) .dot{background:#91b77c}
+.center{gap:7px}
+.projectbar{background:#2a2d32;border:1px solid #17191c;border-radius:3px;padding:8px 10px}
+.project-title{font:600 13px Inter,sans-serif;letter-spacing:.2px;color:#e2e5e9}
+.project-meta{font:9px 'DM Mono';color:#9098a1;letter-spacing:.5px}
+.actions{gap:4px}
+.viewport{height:clamp(360px,55vh,700px);background:#33373d;border:1px solid #15171a;border-radius:2px;box-shadow:inset 0 0 0 1px rgba(255,255,255,.025)}
+.viewport:after{display:none}
+.view-label{top:10px;left:10px;background:#24272bd9;border:1px solid #4b5158;color:#c5cbd2;padding:6px 8px;border-radius:2px;font:9px 'DM Mono'}
+.view-label b{color:#9fc58b}
+.view-controls{top:9px;right:9px}
+.view-controls button{background:#24272bd9;border:1px solid #4b5158;padding:6px 8px}
+.view-foot{color:#9ba2aa;font:9px 'DM Mono'}
+.crosshair{opacity:.12}
+.transport{background:#2b2e33;border:1px solid #17191c;border-radius:2px;padding:7px 9px}
+.transport .time{color:#e2a15c}
+.transport small{color:#9ba2aa}
+.timeline{background:#292c31;border:1px solid #17191c;border-radius:2px}
+.timeline-head{padding:9px 11px;border-color:#1b1e22;color:#aeb5bd}
+.timeline-row{min-height:35px;border-color:#1d2024}
+.trackname{padding:11px 9px;color:#c1c6cd;border-color:#1b1e22}
+.trackarea{background:repeating-linear-gradient(90deg,transparent 0,transparent calc(10% - 1px),#444950 calc(10% - 1px),#444950 10%)}
+.keyclip{height:22px;top:6px;background:#785a3b;border:1px solid #a57a4c;color:#fff;padding:5px 8px}
+.keyclip.purple{background:#514a69;border-color:#77709b}
+select,input[type=number]{background:#202327;border:1px solid #4a5058;color:#dfe3e8;border-radius:2px;padding:8px}
+select:focus,input:focus{border-color:#c78a48}
+input[type=range]{accent-color:#cf8e4a}
+.info{background:#222529;border:1px solid #41464e;border-radius:2px}
+.info strong{color:#e0a15e}
+.render-card{background:#34383e;border:1px solid #4a5058;border-radius:2px}
+.render-card .side-title{color:#e0a15e}
+.metric{color:#aeb5bd}
+.metric b{color:#e1e4e8}
+.req{background:#222529;border:1px solid #41464e;border-radius:2px}
+.req h4{color:#dfa15f}
+.upload{border:1px dashed #626a74;border-radius:2px;color:#c0c6cd}
+.upload:hover{border-color:#d3914e;color:#f0c18f}
+.notice{color:#9ba2aa}
+footer{max-width:none;padding:0 12px 10px;color:#777f89}
+#toast{background:#363b42;border:1px solid #6b747f;color:#f1f2f3;border-radius:3px}
+@media(max-width:1120px){.layout{grid-template-columns:180px minmax(300px,1fr)}}
+@media(max-width:720px){
+ .app-header{padding:0 8px;height:auto;min-height:48px;flex-wrap:wrap;gap:5px}
+ .brand{min-width:auto}.main-menu{margin:0 0 0 8px;gap:0}.main-menu button{padding:6px 5px;font-size:10px}
+ .header-right{gap:3px}.header-right .live{display:none}
+ .workspace-tabs{overflow-x:auto;padding:0 5px}.workspace-tab{white-space:nowrap;padding:9px 9px}
+ .workspace-status{display:none}
+ .layout{display:flex;flex-direction:column;padding:6px;gap:6px}
+ .center{order:1}.left{order:2}.right{order:3;display:flex}
+ .viewport{height: min(56vh,440px);min-height:290px}
+ .right .inspector{border-right:0}
+ .projectbar{gap:6px}.project-title{font-size:12px}
+ .actions button{padding:7px 6px;font-size:9px}
+ footer{padding:0 8px 10px;gap:5px;flex-direction:column}
+}
+</style>
+</head>
+<body>
+<header class="app-header">
+ <div class="brand">
+  <div class="brandmark">A</div>
+  <div class="brand-lockup"><div class="brandname">AZRO</div><div class="subbrand">3D WORKSPACE</div></div>
+ </div>
+ <nav class="main-menu" aria-label="Application menu">
+  <button onclick="toast('File menu')">File</button><button onclick="toast('Edit menu')">Edit</button><button onclick="toast('Render menu')">Render</button><button onclick="toast('Window menu')">Window</button><button onclick="toast('Help menu')">Help</button>
+ </nav>
+ <div class="header-right"><span class="live">● REALTIME</span><button class="ghost" onclick="loadProject()">Open</button><button class="ghost" onclick="saveProject()">Save</button><button class="primary" onclick="exportScene()">Export</button></div>
+</header>
+<div class="workspace-tabs">
+ <span class="workspace-tab active">Layout</span><span class="workspace-tab">Modeling</span><span class="workspace-tab">Animation</span><span class="workspace-tab">Rendering</span>
+ <span class="workspace-status">AZRO • UNTITLED PROJECT</span>
+</div>
+<div class="layout">
+ <aside class="panel left">
+  <div class="side-section"><div class="side-title">WORKSPACE</div>
+   <div class="navitem active"><span class="ico">◈</span> Scene View</div><div class="navitem"><span class="ico">▤</span> Asset Library</div><div class="navitem"><span class="ico">◷</span> Animation</div><div class="navitem"><span class="ico">⌗</span> Camera & Lights</div><div class="navitem"><span class="ico">◉</span> Materials</div>
+  </div>
+  <div class="side-section"><div class="side-title">SCENE HIERARCHY</div>
+   <div class="asset"><i class="dot"></i> Neon Core <span>MESH</span></div><div class="asset"><i class="dot"></i> Energy Rings <span>GROUP</span></div><div class="asset"><i class="dot"></i> Ground Grid <span>HELPER</span></div><div class="asset"><i class="dot"></i> Key Light <span>LIGHT</span></div>
+   <button class="tiny" style="width:100%;margin-top:8px" onclick="toast('Add object: choose Sphere, Cube or Torus in the next build.')">＋ ADD OBJECT</button>
+  </div>
+  <div class="side-section"><div class="side-title">IMPORT ASSET</div>
+   <label class="upload">＋ &nbsp; Import 3D model<input id="modelFile" type="file" accept=".glb,.gltf"></label>
+   <div class="notice">Supported in this build: .GLB and .GLTF. Other formats can be added in a later update.</div>
+  </div>
+  <div class="side-section"><div class="side-title">OBJECT TRANSFORM</div><div style="display:grid;grid-template-columns:repeat(3,1fr);gap:5px"><button class="tiny" onclick="setTransform('translate')">MOVE</button><button class="tiny" onclick="setTransform('rotate')">ROTATE</button><button class="tiny" onclick="setTransform('scale')">SCALE</button></div><div class="notice">Select the imported model or demo object, then use the transform gizmo in the viewport.</div></div>
+  <div class="side-section"><div class="side-title">VIEW CONTROLS</div><button class="tiny" style="width:100%;margin-bottom:6px" onclick="resetView()">↺ RESET CAMERA</button><button class="tiny" style="width:100%" onclick="toggleSpin()">⏯ TOGGLE ROTATION</button></div>
+ </aside>
+
+ <section class="center">
+  <div class="projectbar"><div><div class="project-title">UNTITLED PROJECT <span style="color:var(--cyan)">/ 01</span></div><div class="project-meta">SCENE EDITOR &nbsp;·&nbsp; REALTIME PREVIEW &nbsp;·&nbsp; 24 FPS</div></div><div class="actions"><button onclick="toast('Undo history will be available with project editing.')">↶</button><button onclick="toast('Redo history will be available with project editing.')">↷</button><button class="primary" onclick="toast('Render queue is a UI preview. Connect a render backend for final output.')">▶ RENDER</button></div></div>
+  <div class="viewport" id="viewport"><canvas id="view"></canvas><div class="view-label"><b>●</b> LIVE VIEWPORT &nbsp; / &nbsp; PERSPECTIVE</div><div class="view-controls"><button class="tiny" onclick="resetView()">⌖</button><button class="tiny" onclick="toggleSpin()">Ⅱ / ▶</button><button class="tiny" onclick="fullScreen()">⛶</button></div><div class="crosshair"></div><div class="view-foot"><span>DRAG TO ORBIT &nbsp;·&nbsp; SCROLL TO ZOOM</span><span>AZRO ENGINE PREVIEW 01</span></div></div>
+  <div class="transport"><button class="primary tiny" onclick="playAnim()">▶ PLAY</button><button class="tiny" onclick="pauseAnim()">Ⅱ</button><button class="tiny" onclick="addKeyframe()">◆ ADD KEY</button><button class="tiny" onclick="exportFrame()">▣ PNG</button><span class="time" id="clock">00:00:00:00</span><span class="spacer"></span><small>24 FPS &nbsp; / &nbsp; 10 SEC</small></div>
+  <div class="panel timeline"><div class="timeline-head"><span>ANIMATION TIMELINE</span><span>FRAME 001 — 240</span></div><div class="timeline-row"><div class="trackname">Neon Core</div><div class="trackarea"><div class="keyclip">ROTATION / 0—10s</div></div></div><div class="timeline-row"><div class="trackname">Energy Rings</div><div class="trackarea"><div class="keyclip purple">ORBIT / 2—8s</div></div></div><div class="timeline-row"><div class="trackname">Camera</div><div class="trackarea"></div></div></div>
+ </section>
+
+ <aside class="panel right">
+  <div class="inspector"><div class="side-title">OUTPUT SETTINGS</div>
+   <div class="field"><label>Resolution</label><select id="res" onchange="estimate()"><option value="1080">1920 × 1080 · Full HD</option><option value="1440">2560 × 1440 · QHD</option><option value="2160">3840 × 2160 · 4K UHD</option><option value="4320">7680 × 4320 · 8K UHD</option></select></div>
+   <div class="field"><label>Render scale <output id="scaleOut">100%</output></label><input id="scale" type="range" min="50" max="200" step="10" value="100" oninput="scaleOut.value=this.value+'%';estimate()"></div>
+   <div class="field"><label>Upscaling technology</label><select id="upscale"><option>Native resolution</option><option>FSR-style spatial upscale</option><option>DLSS (supported NVIDIA apps only)</option><option>XeSS (supported apps / hardware)</option></select></div>
+   <div class="field"><label>Anti-aliasing</label><select><option>TAA · Temporal</option><option>FXAA · Fast</option><option>MSAA 4× · High cost</option><option>Off</option></select></div>
+   <div class="field"><label>Output frame rate</label><select><option>24 FPS · Cinematic</option><option>30 FPS</option><option>60 FPS · Smooth</option><option>120 FPS · High refresh</option></select></div>
+   <label class="checkrow"><input type="checkbox" checked> Enable motion blur</label><label class="checkrow"><input type="checkbox"> Ray-traced effects (backend needed)</label>
+   <div class="render-card"><div class="side-title">PIXEL & PERFORMANCE ESTIMATE</div><div class="metric"><span>Output pixels</span><b id="pixels">2.07 MP</b></div><div class="metric"><span>Relative workload</span><b id="load">BASELINE</b></div><div class="metric"><span>Scale multiplier</span><b id="mult">1.0×</b></div><button class="primary" onclick="toast('Render queued in demo mode. A rendering backend is needed for final frames.')">ADD TO RENDER QUEUE ↗</button><div class="notice">Workload is a relative estimate, not a measured render-time prediction. DLSS/FSR/XeSS entries are workflow labels only here; real vendor upscalers are not connected. Browser PNG export uses the WebGL viewport renderer.</div></div>
+  </div>
+  <div class="inspector"><div class="side-title">MATERIAL LAB</div>
+   <div class="field"><label>Core color</label><input id="matColor" type="color" value="#126c80" style="width:100%;height:34px;background:#0a1119;border:1px solid #2a3a4b;border-radius:4px;padding:3px" oninput="applyMaterial()"></div>
+   <div class="field"><label>Metalness <output id="metalOut">80%</output></label><input id="metal" type="range" min="0" max="100" value="80" oninput="metalOut.value=this.value+'%';applyMaterial()"></div>
+   <div class="field"><label>Roughness <output id="roughOut">19%</output></label><input id="rough" type="range" min="0" max="100" value="19" oninput="roughOut.value=this.value+'%';applyMaterial()"></div>
+   <div class="field"><label>Emissive intensity <output id="emitOut">80%</output></label><input id="emit" type="range" min="0" max="300" value="80" oninput="emitOut.value=this.value+'%';applyMaterial()"></div>
+  </div>
+  <div class="inspector">
+   <div class="side-title">SYSTEM REQUIREMENTS</div>
+   <div class="req-kicker">CURRENT AZRO WEB PROTOTYPE</div>
+   <div class="req">
+    <div class="req-tag">BROWSER PREVIEW · BASELINE</div>
+    <p><b>CPU</b> Intel Core i5 8th Gen / AMD Ryzen 5 3000 series<br>
+    <b>GPU</b> Intel UHD 630 / AMD Vega 8 or any WebGL 2.0-capable GPU<br>
+    <b>RAM</b> 8 GB<br>
+    <b>Storage</b> 2 GB free space; SSD preferred<br>
+    <b>OS / Browser</b> Windows 10/11 64-bit · latest Chrome or Edge<br>
+    <b>Display</b> 1920 × 1080</p>
+   </div>
+   <p class="req-note">This is a practical baseline for the current browser preview, not a benchmark-certified minimum. Large GLB/GLTF assets need more memory.</p>
+   <div class="req-separator"></div>
+   <div class="req-kicker">FUTURE ADVANCED RENDERING TARGETS</div>
+   <div class="requirements">
+    <div class="req">
+     <h4>MINIMUM <span>Entry-level target</span></h4>
+     <p><b>CPU</b> Intel Core i5-10400 / AMD Ryzen 5 3600<br>
+     <b>GPU</b> NVIDIA GeForce GTX 1650 4 GB<br>
+     <b>RAM</b> 16 GB DDR4<br>
+     <b>Storage</b> 10 GB free SSD space<br>
+     <b>Display</b> 1920 × 1080</p>
+    </div>
+    <div class="req recommended">
+     <h4>RECOMMENDED <span>Comfortable target</span></h4>
+     <p><b>CPU</b> Intel Core i7-13700 / AMD Ryzen 7 7700<br>
+     <b>GPU</b> NVIDIA GeForce RTX 4070 12 GB / RTX 4070 Laptop GPU 8 GB<br>
+     <b>RAM</b> 32 GB DDR5<br>
+     <b>Storage</b> 1 TB NVMe Gen4 SSD<br>
+     <b>Display</b> 2560 × 1440</p>
+    </div>
+    <div class="req highend">
+     <h4>HIGH-END <span>Heavy scenes / 4K</span></h4>
+     <p><b>CPU</b> Intel Core i9-14900K / AMD Ryzen 9 9950X<br>
+     <b>GPU</b> NVIDIA GeForce RTX 5080 16 GB<br>
+     <b>RAM</b> 64 GB DDR5<br>
+     <b>Storage</b> 2 TB NVMe SSD<br>
+     <b>Display</b> 3840 × 2160 · 4K</p>
+    </div>
+   </div>
+   <p class="req-note">Important: these are proposed hardware targets for a future, more demanding rendering version—not tested or official AZRO requirements. The current prototype does not yet include an offline render engine, so these GPUs are not required to open the present web demo.</p>
+  </div>
+  <div class="inspector"><div class="side-title">ENGINE STATUS</div><div class="metric"><span>3D viewport</span><b style="color:var(--lime)">ONLINE</b></div><div class="metric"><span>Renderer</span><b>WebGL / Three.js</b></div><div class="metric"><span>Model import</span><b>GLB / GLTF</b></div><div class="metric"><span>Frame export</span><b style="color:var(--lime)">PNG ENABLED</b></div><div class="metric"><span>Scene export</span><b style="color:var(--lime)">GLB ENABLED</b></div><div class="metric"><span>Viewport recording</span><b style="color:var(--lime)">BROWSER API</b></div><div class="metric"><span>Project save/load</span><b style="color:var(--lime)">LOCAL FILE</b></div><div class="metric"><span>AI super-resolution</span><b style="color:#ffca76">NOT INTEGRATED</b></div><div class="metric"><span>Offline render farm</span><b style="color:#ffca76">BACKEND NEEDED</b></div></div>
+ </aside>
+</div>
+<footer><span>AZRO STUDIO &nbsp; / &nbsp; ADVANCED ZONE RENDERING OPERATIONS</span><span>INTERACTIVE WEB PREVIEW · AZRO PROTOTYPE</span></footer>
+<div id="toast"></div>
+<script type="importmap">{"imports":{"three":"https://cdn.jsdelivr.net/npm/three@0.160.0/build/three.module.js","three/addons/":"https://cdn.jsdelivr.net/npm/three@0.160.0/examples/jsm/"}}</script>
+<script type="module">
+import * as THREE from 'three';
+import { GLTFLoader } from 'three/addons/loaders/GLTFLoader.js';
+import { GLTFExporter } from 'three/addons/exporters/GLTFExporter.js';
+import { TransformControls } from 'three/addons/controls/TransformControls.js';
+const canvas=document.querySelector('#view'),renderer=new THREE.WebGLRenderer({canvas,antialias:true,alpha:true});
+renderer.setPixelRatio(Math.min(devicePixelRatio,2));renderer.outputColorSpace=THREE.SRGBColorSpace;renderer.toneMapping=THREE.ACESFilmicToneMapping;renderer.toneMappingExposure=1.15;
+const scene=new THREE.Scene();const camera=new THREE.PerspectiveCamera(42,1,.1,100);camera.position.set(4.3,2.8,6.6);camera.lookAt(0,0,0);
+scene.add(new THREE.HemisphereLight(0x9fc9e6,0x101522,1.7));
+const key=new THREE.PointLight(0x52e7f2,42,18);key.position.set(3,4,3);scene.add(key);
+const rim=new THREE.PointLight(0x8571ff,36,16);rim.position.set(-4,1,-3);scene.add(rim);
+const core=new THREE.Group();scene.add(core);
+const transform=new TransformControls(camera,renderer.domElement);
+transform.addEventListener('dragging-changed',e=>{spin=!e.value;});
+scene.add(transform.getHelper());
+const orb=new THREE.Mesh(new THREE.IcosahedronGeometry(1.12,3),new THREE.MeshPhysicalMaterial({color:0x126c80,metalness:.8,roughness:.19,clearcoat:1,clearcoatRoughness:.12,emissive:0x06313d,emissiveIntensity:.8}));core.add(orb);
+const wire=new THREE.Mesh(new THREE.IcosahedronGeometry(1.15,2),new THREE.MeshBasicMaterial({color:0x6df3ff,wireframe:true,transparent:true,opacity:.3}));core.add(wire);
+const ringA=new THREE.Mesh(new THREE.TorusGeometry(1.58,.018,10,160),new THREE.MeshStandardMaterial({color:0x55e6f2,emissive:0x0c6877,emissiveIntensity:1.4,metalness:.6,roughness:.3}));ringA.rotation.set(1.05,.25,.15);core.add(ringA);
+const ringB=new THREE.Mesh(new THREE.TorusGeometry(1.9,.009,8,160),new THREE.MeshBasicMaterial({color:0x9381ff,transparent:true,opacity:.75}));ringB.rotation.set(.25,1.1,.8);core.add(ringB);
+const grid=new THREE.GridHelper(24,48,0x28516a,0x172a3a);grid.position.y=-1.65;scene.add(grid);
+const starGeo=new THREE.BufferGeometry(),starPos=[];for(let i=0;i<650;i++)starPos.push((Math.random()-.5)*22,(Math.random()-.5)*12,(Math.random()-.5)*22);starGeo.setAttribute('position',new THREE.Float32BufferAttribute(starPos,3));scene.add(new THREE.Points(starGeo,new THREE.PointsMaterial({color:0x85b5cf,size:.018,transparent:true,opacity:.8})));
+let spin=true,drag=false,lastX=0,lastY=0,zoom=1,loaded=null;
+let keyframes=[],playStart=0,playDuration=10,recording=null,recordedChunks=[];
+canvas.addEventListener('pointerdown',e=>{drag=true;lastX=e.clientX;lastY=e.clientY;canvas.setPointerCapture(e.pointerId)});
+canvas.addEventListener('pointerup',()=>drag=false);canvas.addEventListener('pointercancel',()=>drag=false);
+canvas.addEventListener('pointermove',e=>{if(!drag)return;(loaded||core).rotation.y+=(e.clientX-lastX)*.008;(loaded||core).rotation.x+=(e.clientY-lastY)*.008;lastX=e.clientX;lastY=e.clientY});
+canvas.addEventListener('wheel',e=>{e.preventDefault();zoom*=e.deltaY>0?1.08:.92;zoom=Math.max(.55,Math.min(2.5,zoom));camera.position.set(4.3*zoom,2.8*zoom,6.6*zoom)},{passive:false});
+function resize(){const r=canvas.getBoundingClientRect();if(!r.width||!r.height)return;renderer.setSize(r.width,r.height,false);camera.aspect=r.width/r.height;camera.updateProjectionMatrix()}new ResizeObserver(resize).observe(canvas);resize();
+let playing=true,start=performance.now();function animate(t){requestAnimationFrame(animate);
+ if(playing && keyframes.length>1){const elapsed=(t-playStart)/1000;const duration=Math.max(.1,(keyframes[keyframes.length-1].time-keyframes[0].time)/1000);const local=(elapsed%duration)*1000+keyframes[0].time;let a=keyframes[0],b=keyframes[keyframes.length-1];for(let i=0;i<keyframes.length-1;i++){if(local>=keyframes[i].time&&local<=keyframes[i+1].time){a=keyframes[i];b=keyframes[i+1];break}}const f=Math.max(0,Math.min(1,(local-a.time)/Math.max(1,b.time-a.time)));const target=loaded||orb;target.position.lerpVectors(new THREE.Vector3(...a.position),new THREE.Vector3(...b.position),f);target.scale.lerpVectors(new THREE.Vector3(...a.scale),new THREE.Vector3(...b.scale),f);target.rotation.set(a.rotation[0]+(b.rotation[0]-a.rotation[0])*f,a.rotation[1]+(b.rotation[1]-a.rotation[1])*f,a.rotation[2]+(b.rotation[2]-a.rotation[2])*f)}
+ else if(spin&&playing){core.rotation.y+=.0032;ringA.rotation.z+=.0015;ringB.rotation.x-=.0012}
+ renderer.render(scene,camera)}animate();
+window.resetView=()=>{camera.position.set(4.3,2.8,6.6);camera.lookAt(0,0,0);zoom=1;(loaded||core).rotation.set(0,0,0)};
+window.toggleSpin=()=>{spin=!spin;toast(spin?'Auto rotation on':'Auto rotation paused')};
+window.setTransform=(mode)=>{const target=loaded||orb;transform.attach(target);transform.setMode(mode);toast(mode.toUpperCase()+' tool active')};
+window.addKeyframe=()=>{const target=loaded||orb;const now=performance.now();if(!keyframes.length)playStart=now;keyframes.push({time:now-playStart,rotation:target.rotation.toArray().slice(0,3),position:target.position.toArray(),scale:target.scale.toArray()});keyframes.sort((a,b)=>a.time-b.time);window.__azroKeyframes=keyframes;toast('Keyframe '+keyframes.length+' captured')};
+window.applyMaterial=()=>{const target=loaded||orb;const mat=target===orb?orb.material:(()=>{let found=null;target.traverse(o=>{if(o.isMesh&&!found)found=o.material});return found||orb.material})();if(!mat)return;mat.color.set(document.querySelector('#matColor').value);mat.metalness=+document.querySelector('#metal').value/100;mat.roughness=+document.querySelector('#rough').value/100;mat.emissiveIntensity=+document.querySelector('#emit').value/100;mat.needsUpdate=true};
+window.exportFrame=()=>{const old=renderer.getSize(new THREE.Vector2());const oldRatio=renderer.getPixelRatio();const res=+document.querySelector('#res').value;const dims={1080:[1920,1080],1440:[2560,1440],2160:[3840,2160],4320:[7680,4320]}[res];const scale=+document.querySelector('#scale').value/100;const w=Math.round(dims[0]*scale),h=Math.round(dims[1]*scale);if(w>8192||h>8192){toast('Selected output exceeds this browser export limit. Reduce render scale.');return}try{renderer.setPixelRatio(1);renderer.setSize(w,h,false);camera.aspect=w/h;camera.updateProjectionMatrix();renderer.render(scene,camera);renderer.domElement.toBlob(blob=>{if(!blob){toast('PNG export failed: browser could not create image');return}const a=document.createElement('a');const url=URL.createObjectURL(blob);a.href=url;a.download='AZRO-frame-'+w+'x'+h+'.png';a.click();setTimeout(()=>URL.revokeObjectURL(url),1500);renderer.setPixelRatio(oldRatio);renderer.setSize(old.x,old.y,false);const r=canvas.getBoundingClientRect();camera.aspect=r.width/r.height;camera.updateProjectionMatrix();toast('PNG frame exported: '+w+' × '+h)},'image/png')}catch(err){console.error(err);renderer.setPixelRatio(oldRatio);renderer.setSize(old.x,old.y,false);toast('PNG export failed on this device') }};
+window.exportScene=()=>{const exporter=new GLTFExporter();const exportRoot=new THREE.Group();exportRoot.add(core.clone());if(loaded)exportRoot.add(loaded.clone());exportRoot.add(grid.clone());exporter.parse(exportRoot,result=>{const blob=new Blob([result],{type:'model/gltf-binary'});const url=URL.createObjectURL(blob);const a=document.createElement('a');a.href=url;a.download='AZRO-scene.glb';a.click();setTimeout(()=>URL.revokeObjectURL(url),1500);toast('GLB scene exported')},err=>{console.error(err);toast('GLB export failed')},{binary:true,onlyVisible:true})};
+window.playAnim=()=>{playing=true;toast('Preview playing')};window.pauseAnim=()=>{playing=false;toast('Preview paused')};
+window.fullScreen=()=>{const el=document.querySelector('#viewport');if(el.requestFullscreen)el.requestFullscreen()};
+document.querySelector('#modelFile').addEventListener('change',e=>{const file=e.target.files[0];if(!file)return;const url=URL.createObjectURL(file);new GLTFLoader().load(url,g=>{if(loaded)scene.remove(loaded);loaded=g.scene;const box=new THREE.Box3().setFromObject(loaded),size=box.getSize(new THREE.Vector3()),center=box.getCenter(new THREE.Vector3());loaded.position.sub(center);const max=Math.max(size.x,size.y,size.z);if(max>0)loaded.scale.setScalar(2.4/max);scene.add(loaded);core.visible=false;camera.position.set(4.3,2.8,6.6);camera.lookAt(0,0,0);zoom=1;toast('Model imported: '+file.name);URL.revokeObjectURL(url)},undefined,err=>{console.error(err);toast('Could not load model. Check that the GLTF file has its referenced assets.')})});
+</script>
+<script>
+function toast(s){const t=document.getElementById('toast');t.textContent=s;t.classList.add('show');clearTimeout(window._tt);window._tt=setTimeout(()=>t.classList.remove('show'),2600)}
+function saveScene(){saveProject()}
+function saveProject(){const payload={format:'AZRO_PROJECT',version:1,createdAt:new Date().toISOString(),resolution:document.querySelector('#res').value,scale:document.querySelector('#scale').value,upscale:document.querySelector('#upscale').value,keyframes:window.__azroKeyframes||[]};const blob=new Blob([JSON.stringify(payload,null,2)],{type:'application/json'});const url=URL.createObjectURL(blob);const a=document.createElement('a');a.href=url;a.download='AZRO-project.azro.json';a.click();setTimeout(()=>URL.revokeObjectURL(url),1200);toast('Project settings saved as AZRO JSON')}
+function loadProject(){const input=document.createElement('input');input.type='file';input.accept='.json,.azro.json,application/json';input.onchange=async()=>{const f=input.files[0];if(!f)return;try{const data=JSON.parse(await f.text());if(data.format!=='AZRO_PROJECT')throw new Error('Not an AZRO project file');if(data.resolution)document.querySelector('#res').value=data.resolution;if(data.scale){document.querySelector('#scale').value=data.scale;document.querySelector('#scaleOut').value=data.scale+'%'}if(data.upscale)document.querySelector('#upscale').value=data.upscale;estimate();toast('Project settings loaded. Scene geometry is not yet serialized in this project format.')}catch(e){toast('Could not open project: '+e.message)}};input.click()}
+function startRecording(){const canvas=document.querySelector('#view');if(!canvas.captureStream||!window.MediaRecorder){toast('Viewport recording is not supported by this browser.');return}if(window.__azroRecorder?.state==='recording'){window.__azroRecorder.stop();return}const stream=canvas.captureStream(30);let mime='video/webm;codecs=vp9';if(!MediaRecorder.isTypeSupported(mime))mime='video/webm';const rec=new MediaRecorder(stream,{mimeType:mime});const chunks=[];rec.ondataavailable=e=>{if(e.data.size)chunks.push(e.data)};rec.onstop=()=>{const blob=new Blob(chunks,{type:mime});const url=URL.createObjectURL(blob);const a=document.createElement('a');a.href=url;a.download='AZRO-viewport-preview.webm';a.click();setTimeout(()=>URL.revokeObjectURL(url),2000);toast('Viewport recording exported as WebM')};rec.start();window.__azroRecorder=rec;toast('Recording viewport… click RECORD VIEW again to stop and export') }
+function estimate(){const r=+document.getElementById('res').value,s=+document.getElementById('scale').value/100;const px={1080:1920*1080,1440:2560*1440,2160:3840*2160,4320:7680*4320}[r]*s*s/1e6;document.getElementById('pixels').textContent=px.toFixed(2)+' MP';document.getElementById('mult').textContent=s.toFixed(1)+'×';document.getElementById('load').textContent=px<3?'LOW':px<8?'MODERATE':px<20?'HIGH':'VERY HIGH'}estimate();
+</script>
+</body></html>
